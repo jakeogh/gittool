@@ -4,4 +4,11 @@ isort:skip_file
 
 from .gittool import unstaged_commits_exist as unstaged_commits_exist
 from .gittool import get_repo_hashes as get_repo_hashes
+from .history import GIT_LIMIT_METAVAR as GIT_LIMIT_METAVAR
+from .history import GitLimit as GitLimit
+from .history import click_git_limit as click_git_limit
+from .history import copy_git as copy_git
+from .history import export_repo as export_repo
+from .history import parse_git_limit as parse_git_limit
+from .history import tracked_files as tracked_files
 from .strip_comments import strip_repo_copy as strip_repo_copy

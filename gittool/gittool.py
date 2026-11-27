@@ -18,6 +18,10 @@ from dulwich.repo import Repo
 from walkup_until_found import walkup_until_found
 from with_chdir import chdir
 
+from .history import GIT_LIMIT_METAVAR
+from .history import GitLimit
+from .history import click_git_limit
+from .history import export_repo
 from .strip_comments import strip_repo_copy
 
 signal(SIGPIPE, SIG_DFL)
@@ -286,3 +290,51 @@ def _strip_comments(
     )
     for _path in stripped:
         print({None: _path.as_posix()} if dict_output else _path.as_posix(), flush=True)
+
+
+@cli.command("export")
+@click.argument(
+    "repo_path",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    nargs=1,
+)
+@click.argument("archive", type=click.Path(dir_okay=False, path_type=Path), nargs=1)
+@click.option(
+    "--git",
+    "limit",
+    multiple=True,
+    is_flag=False,
+    flag_value="all",
+    default=("all",),
+    metavar=GIT_LIMIT_METAVAR,
+    callback=click_git_limit,
+    help="history to include, all of it by default; repeat to limit it by period "
+    "(7days) and/or size (5MB), whichever is stricter",
+)
+@click.option(
+    "--root",
+    type=str,
+    default=None,
+    help="folder the zip holds the repo under, the repo's name by default",
+)
+@click_add_options(click_global_options)
+@click.pass_context
+def _export(
+    ctx,
+    repo_path: Path,
+    archive: Path,
+    limit: GitLimit,
+    root: str | None,
+    verbose_inf: bool,
+    dict_output: bool,
+    verbose: bool = False,
+) -> None:
+    tty, verbose = tvic(
+        ctx=ctx,
+        verbose=verbose,
+        verbose_inf=verbose_inf,
+        ic=ic,
+    )
+
+    export_repo(repo_path, archive, limit, root or repo_path.resolve().name)
+    print({None: archive.as_posix()} if dict_output else f"wrote: {archive}", flush=True)
