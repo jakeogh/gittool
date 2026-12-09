@@ -12,3 +12,7 @@ from .history import export_repo as export_repo
 from .history import parse_git_limit as parse_git_limit
 from .history import tracked_files as tracked_files
 from .strip_comments import strip_repo_copy as strip_repo_copy
+from .work import WORK_INSTANT_METAVAR as WORK_INSTANT_METAVAR
+from .work import WorkReport as WorkReport
+from .work import calculate_work as calculate_work
+from .work import click_work_instant as click_work_instant
