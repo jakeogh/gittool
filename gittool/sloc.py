@@ -33,16 +33,23 @@ class Lines:
 
 
 NO_LINES = Lines(0, 0, 0, 0)
+SKIPPED_EXAMPLES = 3
+
+
+def file_type(rel: str) -> str:
+    """rel's suffix, or its name when it has none, as LICENSE or .gitignore."""
+    path = Path(rel)
+    return path.suffix or path.name
 
 
 @dataclass(frozen=True)
 class RepoLines:
-    """The lines of repo's tracked files by language, and how many of its
-    tracked files are in no language strip_comments knows."""
+    """The lines of repo's tracked files by language, and its tracked files
+    in no language strip_comments knows, relative to repo."""
 
     repo: Path
     languages: dict[str, Lines]
-    skipped: int
+    skipped: tuple[str, ...]
 
     @property
     def total(self) -> Lines:
@@ -64,12 +71,20 @@ class SlocReport:
                 out[language] = out.get(language, NO_LINES) + lines
         return dict(sorted(out.items()))
 
+    def skipped_by_type(self) -> dict[str, list[str]]:
+        """The skipped files as repo/path by file_type, commonest type first."""
+        out: dict[str, list[str]] = {}
+        for r in self.repos:
+            for rel in r.skipped:
+                out.setdefault(file_type(rel), []).append(f"{r.repo.name}/{rel}")
+        return dict(sorted(out.items(), key=lambda item: (-len(item[1]), item[0])))
+
     def text(self) -> str:
         lines = [f"repos ({len(self.repos)}):"]
         lines += table(
             ["files", "blank", "comment", "code", "skipped", "repo"],
             [
-                [t.files, t.blank, t.comment, t.code, r.skipped, r.repo]
+                [t.files, t.blank, t.comment, t.code, len(r.skipped), r.repo]
                 for r in self.repos
                 for t in (r.total,)
             ],
@@ -85,8 +100,18 @@ class SlocReport:
             ],
         )
 
+        by_type = self.skipped_by_type()
+        lines += ["", f"skipped by type ({len(by_type)}):"]
+        lines += table(
+            ["files", "type", "examples"],
+            [
+                [len(paths), kind, ", ".join(paths[:SKIPPED_EXAMPLES])]
+                for kind, paths in by_type.items()
+            ],
+        )
+
         total = self.total
-        skipped = sum(r.skipped for r in self.repos)
+        skipped = sum(len(r.skipped) for r in self.repos)
         lines += [
             "",
             f"total files:    {total.files} ({skipped} skipped, in no language strip_comments knows)",
@@ -119,19 +144,19 @@ def repo_lines(repo: Path) -> RepoLines:
     and tracked files deleted from the working tree count for nothing."""
     files, _ = tracked_files(repo)
     languages: dict[str, Lines] = {}
-    skipped = 0
+    skipped: list[str] = []
     for rel in files:
         path = repo / rel
         if path.is_symlink() or not path.exists():
             continue
         language = source_language(path)
         if language is None:
-            skipped += 1
+            skipped.append(rel)
             continue
         languages[language] = languages.get(language, NO_LINES) + file_lines(
             language, path.read_bytes()
         )
-    return RepoLines(repo, dict(sorted(languages.items())), skipped)
+    return RepoLines(repo, dict(sorted(languages.items())), tuple(skipped))
 
 
 def calculate_sloc(repos: Sequence[Path]) -> SlocReport:

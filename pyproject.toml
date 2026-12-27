@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gittool"
-version = "1!0.0.1798393877"
+version = "1!0.0.1798395740"
 description = "git functions"
 authors = [
     { name = "Justin Keogh", email = "github.com@v6y.net" },
@@ -18,7 +18,7 @@ dependencies = [
     "click-auto-help @ git+https://github.com/jakeogh/click-auto-help@8457eb865adf1a487c345f91b218503394eeae08",
     "clicktool @ git+https://github.com/jakeogh/clicktool@175e3d4e9621c10d2077ca3ee61fc495edcddcbb",
     "hs @ git+https://github.com/jakeogh/hs@38f44d64cc8d12c41c5e6b470c3313a7a37c6f57",
-    "walkup-until-found @ git+https://github.com/jakeogh/walkup-until-found@583756cb40564064f21c21bcee82d99cba19f3a5",
+    "walkup-until-found @ git+https://github.com/jakeogh/walkup-until-found@e3b88a9457c42930350c6a8e33734c908aefbf47",
     "with-chdir @ git+https://github.com/jakeogh/with-chdir@b97946197646861b94fbaa6f5e61e9c1d07af326",
 ]
 
