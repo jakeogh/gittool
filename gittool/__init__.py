@@ -11,6 +11,8 @@ from .history import copy_git as copy_git
 from .history import export_repo as export_repo
 from .history import parse_git_limit as parse_git_limit
 from .history import tracked_files as tracked_files
+from .sloc import SlocReport as SlocReport
+from .sloc import calculate_sloc as calculate_sloc
 from .strip_comments import strip_repo_copy as strip_repo_copy
 from .work import WORK_INSTANT_METAVAR as WORK_INSTANT_METAVAR
 from .work import WorkReport as WorkReport

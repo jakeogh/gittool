@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gittool"
-version = "1!0.0.1796777590"
+version = "1!0.0.1798393877"
 description = "git functions"
 authors = [
     { name = "Justin Keogh", email = "github.com@v6y.net" },
@@ -13,6 +13,13 @@ license = "ISC"
 requires-python = ">=3.12"
 dependencies = [
     "click",
+    "dulwich",
+    "asserttool @ git+https://github.com/jakeogh/asserttool@1d743e1ec937d78aa668fcfd8f2e8fbf0b7c5dde",
+    "click-auto-help @ git+https://github.com/jakeogh/click-auto-help@8457eb865adf1a487c345f91b218503394eeae08",
+    "clicktool @ git+https://github.com/jakeogh/clicktool@175e3d4e9621c10d2077ca3ee61fc495edcddcbb",
+    "hs @ git+https://github.com/jakeogh/hs@38f44d64cc8d12c41c5e6b470c3313a7a37c6f57",
+    "walkup-until-found @ git+https://github.com/jakeogh/walkup-until-found@583756cb40564064f21c21bcee82d99cba19f3a5",
+    "with-chdir @ git+https://github.com/jakeogh/with-chdir@b97946197646861b94fbaa6f5e61e9c1d07af326",
 ]
 
 [project.urls]

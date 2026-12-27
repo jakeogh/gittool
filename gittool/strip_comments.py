@@ -10,6 +10,15 @@ from pathlib import Path
 from asserttool import ic
 
 _CODING = re.compile(r"^[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+")
+LANGUAGES = {
+    ".py": "python",
+    ".pyi": "python",
+    ".c": "c",
+    ".h": "c",
+    ".zig": "zig",
+    ".zon": "zig",
+}
+_PYTHON = re.compile(rb"python[\d.]*")
 
 
 def _eol(src: str, i: int) -> int:
@@ -105,8 +114,9 @@ def strip_zig(src: str) -> str:
     return "".join(out)
 
 
-def strip_python(src: str) -> str:
-    lines = src.splitlines(keepends=True)
+def strip_python(src: str, *, keep_directives: bool) -> str:
+    # rows as tokenize numbers them; splitlines also splits on \f and \x1c-\x1e
+    lines = io.StringIO(src).readlines()
     drop: list[int] = []
     for tok in tokenize.generate_tokens(io.StringIO(src).readline):
         if tok.type != tokenize.COMMENT:
@@ -115,8 +125,12 @@ def strip_python(src: str) -> str:
         line = lines[row]
         if line[:col].strip():
             lines[row] = line[:col].rstrip(" \t") + line[tok.end[1]:]
-        elif not (row == 0 and tok.string.startswith("#!")) and not (
-            row < 2 and _CODING.match(line)  # PEP 263 declaration must survive
+        elif not (
+            keep_directives
+            and (
+                (row == 0 and tok.string.startswith("#!"))
+                or (row < 2 and _CODING.match(line))
+            )
         ):
             drop.append(row)
     for row in reversed(drop):
@@ -124,22 +138,51 @@ def strip_python(src: str) -> str:
     return "".join(lines)
 
 
+def source_language(path: Path) -> str | None:
+    """path's language by its suffix, or, when its suffix names none, by
+    its shebang's interpreter."""
+    if (language := LANGUAGES.get(path.suffix)) is not None:
+        return language
+    with path.open("rb") as f:
+        head = f.readline(256)
+    if not head.startswith(b"#!"):
+        return None
+    words = head[2:].split()
+    if words and words[0].rsplit(b"/", 1)[-1] == b"env":
+        words = [w for w in words[1:] if not w.startswith(b"-") and b"=" not in w]
+    if words and _PYTHON.fullmatch(words[0].rsplit(b"/", 1)[-1]):
+        return "python"
+    return None
+
+
+def source_encoding(language: str, data: bytes) -> tuple[str, str]:
+    if language == "python":
+        return tokenize.detect_encoding(io.BytesIO(data).readline)[0], "strict"
+    return "utf-8", "surrogateescape"
+
+
+def strip_source(language: str, src: str, *, keep_directives: bool) -> str:
+    """src without its comments. keep_directives keeps the comments a
+    file needs to run: a shebang, and a PEP 263 encoding declaration."""
+    match language:
+        case "python":
+            return strip_python(src, keep_directives=keep_directives)
+        case "c":
+            return strip_c(src)
+        case "zig":
+            return strip_zig(src)
+    raise ValueError(f"no comment syntax known for {language!r}")
+
+
 def strip_file(path: Path) -> bool:
+    language = source_language(path)
+    if language is None:
+        return False
     data = path.read_bytes()
-    match path.suffix:
-        case ".py" | ".pyi":
-            enc, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
-            out = strip_python(data.decode(enc)).encode(enc)
-        case ".c" | ".h":
-            out = strip_c(data.decode("utf-8", errors="surrogateescape")).encode(
-                "utf-8", errors="surrogateescape"
-            )
-        case ".zig" | ".zon":
-            out = strip_zig(data.decode("utf-8", errors="surrogateescape")).encode(
-                "utf-8", errors="surrogateescape"
-            )
-        case _:
-            return False
+    encoding, errors = source_encoding(language, data)
+    out = strip_source(
+        language, data.decode(encoding, errors), keep_directives=True
+    ).encode(encoding, errors)
     if out == data:
         return False
     path.write_bytes(out)
